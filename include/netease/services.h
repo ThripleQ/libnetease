@@ -278,6 +278,15 @@ ne_resp *ne_simi_artist(const char *artist_id);
  * 第一首）→ 相似歌曲。参数名 `songid` 全小写，与 `artistid` 同款。 */
 ne_resp *ne_simi_song(const char *song_id);
 
+/* PlaymodeIntelligenceService — weapi /api/playmode/intelligence/list。
+ * 「心动模式」：以红心歌单（playlist_id）和种子歌曲（song_id）生成一批每日口味队列
+ * （红心歌曲与相似推荐混合；2026-12 实测一次返回约 150 首，data[] 每项
+ * `{id, alg, recommended, songInfo}`，不可播/已删条目可能没有 songInfo）。
+ * 参数在 wire 上是数字：songId / playlistId / startMusicId / type=fromPlayOne /
+ * count=1（count 必传，缺了服务端报 500；1 就够返回整批队列）。需登录，未登录
+ * 返回 code=301。 */
+ne_resp *ne_playmode_intelligence(const char *song_id, const char *playlist_id);
+
 /* ── like / subscribe family（added 2026-10-06）──────────────────────
  * 第三方客户端那批「占位按钮」（歌单页分享/评论/收藏/排序、播放页红心、
  * 评论点赞）里，凡是要写服务端的那几个所需端点。四条全部走 ne_create_weapi

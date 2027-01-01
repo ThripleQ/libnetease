@@ -891,6 +891,26 @@ ne_resp *ne_simi_song(const char *song_id) {
     return r;
 }
 
+/* playmode_intelligence — 心动模式 / 智能播放
+ * weapi /api/playmode/intelligence/list {songId, playlistId, startMusicId, type, count}.
+ * 返回 data[] 每项是包装对象：外层 id/alg/recommended，歌曲本体在 songInfo
+ * （标准 song 对象，含 fee/al/ar/dt）。需登录；未登录 code=301。 */
+ne_resp *ne_playmode_intelligence(const char *song_id, const char *playlist_id) {
+    jmap *data = jmap_new();
+    jmap_put_int(data, "songId", song_id && *song_id ? atol(song_id) : 0);
+    jmap_put_int(data, "playlistId", playlist_id && *playlist_id ? atol(playlist_id) : 0);
+    jmap_put_int(data, "startMusicId", song_id && *song_id ? atol(song_id) : 0);
+    jmap_put(data, "type", "fromPlayOne");
+    /* count 必传（缺了服务端回 500）；1 会返回整批约 150 首混合队列，
+     * 与 SPlayer / 上游 playmode_intelligence 的默认一致。 */
+    jmap_put_int(data, "count", 1);
+    char url[640];
+    snprintf(url, sizeof url, "%s/api/playmode/intelligence/list", ne_api_base());
+    ne_resp *r = ne_create_weapi(url, data, NULL);
+    jmap_free(data);
+    return r;
+}
+
 /* ══ 收藏 / 点赞 family（2026-10-06，占位按钮接线） ═════════════════
  *
  * 这一族都是**写**接口，共用两条通用纪律：
