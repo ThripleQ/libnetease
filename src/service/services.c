@@ -781,13 +781,21 @@ ne_resp *ne_style_playlist(const char *tag_id, const char *size,
 
 /* radio_get — 私人漫游 weapi /api/v1/radio/get {mode, subMode, limit}。
  * 移动端接口（App 的漫游页才有），故 cookie 带 os=ios。
- * mode 为空 → 不写 mode/subMode，走服务端默认模式。 */
+ *
+ * mode/subMode 是**字符串枚举**，不是数字（沿用旧实现传整数时服务端不认，
+ * 一直只落到默认模式）：
+ *   mode = DEFAULT | FAMILIAR | EXPLORE | SCENE_RCMD
+ *   subMode 仅 SCENE_RCMD 时有效，42 个官方场景/心情/曲风/语种枚举值之一
+ *           （如 FOCUS、NIGHT_EMO、ROCK、CHINESE）。
+ * mode 为空 → 默认 DEFAULT；非 SCENE_RCMD 不带 subMode。
+ * 服务端单次只回 2~3 首（limit 是上限，实测传大值仍只给 3 首），连续调用会推进漫游。 */
 ne_resp *ne_radio_get(const char *mode, const char *sub_mode,
                       const char *limit) {
     jmap *data = jmap_new();
-    if (mode && *mode) {
-        jmap_put_int(data, "mode", atol(mode));
-        jmap_put_int(data, "subMode", sub_mode && *sub_mode ? atol(sub_mode) : 0);
+    const char *m = (mode && *mode) ? mode : "DEFAULT";
+    jmap_put(data, "mode", m);
+    if (strcmp(m, "SCENE_RCMD") == 0 && sub_mode && *sub_mode) {
+        jmap_put(data, "subMode", sub_mode);
     }
     jmap_put_int(data, "limit", limit && *limit ? atol(limit) : 3);
     char url[640];
